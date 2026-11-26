@@ -44,6 +44,23 @@ export const mapPermissionStatusToDecision = (
   }
 };
 
+/**
+ * Resolves Android 14+ (API 34+) partial photo access where the user grants
+ * READ_MEDIA_VISUAL_USER_SELECTED while READ_MEDIA_IMAGES remains denied.
+ */
+export const resolveAndroidGalleryDecision = (
+  imagesStatus: PermissionStatus,
+  visualSelectedStatus?: PermissionStatus | null,
+): MediaPermissionDecision => {
+  if (
+    visualSelectedStatus === RESULTS.GRANTED ||
+    visualSelectedStatus === RESULTS.LIMITED
+  ) {
+    return 'allowed';
+  }
+  return mapPermissionStatusToDecision(imagesStatus);
+};
+
 export const getPermissionMessage = (
   source: MediaSourceType,
   decision: MediaPermissionDecision,
@@ -63,6 +80,11 @@ export const getPermissionMessage = (
   }
 };
 
+const getAndroidApiLevel = (): number =>
+  typeof Platform.Version === 'number'
+    ? Platform.Version
+    : parseInt(String(Platform.Version), 10);
+
 const resolvePlatformPermission = (source: MediaSourceType): Permission | null => {
   if (Platform.OS === 'ios') {
     return source === 'camera'
@@ -74,11 +96,7 @@ const resolvePlatformPermission = (source: MediaSourceType): Permission | null =
     if (source === 'camera') {
       return PERMISSIONS.ANDROID.CAMERA;
     }
-    const androidVersion =
-      typeof Platform.Version === 'number'
-        ? Platform.Version
-        : parseInt(String(Platform.Version), 10);
-    return androidVersion >= 33
+    return getAndroidApiLevel() >= 33
       ? PERMISSIONS.ANDROID.READ_MEDIA_IMAGES
       : PERMISSIONS.ANDROID.READ_EXTERNAL_STORAGE;
   }
@@ -97,8 +115,19 @@ export const mediaPermissions = {
       };
     }
 
+    const isAndroid14PlusGallery =
+      Platform.OS === 'android' &&
+      source === 'gallery' &&
+      getAndroidApiLevel() >= 34;
+
     const currentStatus = await check(permission);
-    const currentDecision = mapPermissionStatusToDecision(currentStatus);
+    const currentVisualStatus = isAndroid14PlusGallery
+      ? await check(PERMISSIONS.ANDROID.READ_MEDIA_VISUAL_USER_SELECTED)
+      : null;
+
+    const currentDecision = isAndroid14PlusGallery
+      ? resolveAndroidGalleryDecision(currentStatus, currentVisualStatus)
+      : mapPermissionStatusToDecision(currentStatus);
 
     if (currentDecision !== 'denied') {
       return {
@@ -109,7 +138,13 @@ export const mediaPermissions = {
     }
 
     const requestedStatus = await request(permission);
-    const requestedDecision = mapPermissionStatusToDecision(requestedStatus);
+    const requestedVisualStatus = isAndroid14PlusGallery
+      ? await check(PERMISSIONS.ANDROID.READ_MEDIA_VISUAL_USER_SELECTED)
+      : null;
+
+    const requestedDecision = isAndroid14PlusGallery
+      ? resolveAndroidGalleryDecision(requestedStatus, requestedVisualStatus)
+      : mapPermissionStatusToDecision(requestedStatus);
 
     return {
       source,

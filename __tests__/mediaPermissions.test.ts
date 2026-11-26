@@ -2,6 +2,7 @@ import { RESULTS } from 'react-native-permissions';
 import {
   getPermissionMessage,
   mapPermissionStatusToDecision,
+  resolveAndroidGalleryDecision,
 } from '../src/services/mediaPermissions';
 
 describe('mediaPermissions status mapping', () => {
@@ -16,6 +17,15 @@ describe('mediaPermissions status mapping', () => {
     expect(mapPermissionStatusToDecision(RESULTS.UNAVAILABLE)).toBe(
       'unavailable',
     );
+  });
+
+  it('allows Android 14+ partial gallery access via READ_MEDIA_VISUAL_USER_SELECTED', () => {
+    expect(
+      resolveAndroidGalleryDecision(RESULTS.DENIED, RESULTS.GRANTED),
+    ).toBe('allowed');
+    expect(
+      resolveAndroidGalleryDecision(RESULTS.BLOCKED, RESULTS.DENIED),
+    ).toBe('blocked');
   });
 
   it('returns actionable messages for denied and blocked camera/gallery permissions', () => {
