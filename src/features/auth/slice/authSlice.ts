@@ -15,9 +15,59 @@ const initialState: AuthState = {
   isRestoring: true,
 };
 
+const fetchCurrentUser = async (
+  accessToken: string,
+): Promise<{ status: number; user: AuthUser | null }> => {
+  const response = await fetch(`${DUMMY_JSON_BASE_URL}/auth/me`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    return { status: response.status, user: null };
+  }
+
+  const data = (await response.json()) as AuthUser;
+  if (typeof data.id !== 'number' || typeof data.username !== 'string') {
+    return { status: 422, user: null };
+  }
+
+  return { status: response.status, user: data };
+};
+
+const refreshAccessToken = async (
+  refreshToken: string,
+): Promise<{ accessToken: string; refreshToken: string } | null> => {
+  const response = await fetch(`${DUMMY_JSON_BASE_URL}/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken, expiresInMins: 60 }),
+  });
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const data = (await response.json()) as {
+    accessToken?: string;
+    refreshToken?: string;
+  };
+  if (typeof data.accessToken !== 'string' || data.accessToken.length === 0) {
+    return null;
+  }
+
+  return {
+    accessToken: data.accessToken,
+    refreshToken: data.refreshToken ?? refreshToken,
+  };
+};
+
 /**
- * Restores a previous session on app launch by reading the secure token
- * from Keychain/Keystore and validating it with DummyJSON /auth/me.
+ * Restores a previous session on app launch by reading secure tokens from
+ * Keychain/Keystore, validating via /auth/me, and refreshing via /auth/refresh
+ * if the short-lived access token expired.
  */
 export const restoreAuthSession = createAsyncThunk<AuthUser | null>(
   'auth/restoreSession',
@@ -28,26 +78,26 @@ export const restoreAuthSession = createAsyncThunk<AuthUser | null>(
     }
 
     try {
-      const response = await fetch(`${DUMMY_JSON_BASE_URL}/auth/me`, {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${tokens.accessToken}`,
-        },
-      });
+      const result = await fetchCurrentUser(tokens.accessToken);
+      if (result.user) {
+        return result.user;
+      }
 
-      if (!response.ok) {
-        if (response.status === 401 || response.status === 403) {
-          await secureTokenStorage.clearTokens();
+      if ((result.status === 401 || result.status === 403) && tokens.refreshToken) {
+        const refreshed = await refreshAccessToken(tokens.refreshToken);
+        if (refreshed) {
+          await secureTokenStorage.saveTokens(refreshed);
+          const retried = await fetchCurrentUser(refreshed.accessToken);
+          if (retried.user) {
+            return retried.user;
+          }
         }
-        return null;
+        await secureTokenStorage.clearTokens();
+      } else if (result.status === 401 || result.status === 403 || result.status === 422) {
+        await secureTokenStorage.clearTokens();
       }
 
-      const data = (await response.json()) as AuthUser;
-      if (typeof data.id !== 'number' || typeof data.username !== 'string') {
-        await secureTokenStorage.clearTokens();
-        return null;
-      }
-      return data;
+      return null;
     } catch {
       // Network error while verifying token — require fresh login safely
       return null;
