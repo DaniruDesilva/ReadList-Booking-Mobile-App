@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, type ComponentRef } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -39,6 +39,7 @@ export const BookDetailsScreen: React.FC<Props> = ({ route }) => {
   const { theme } = useTheme();
   const { width } = useWindowDimensions();
   const dispatch = useAppDispatch();
+  const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const {
     data: book,
@@ -128,6 +129,7 @@ export const BookDetailsScreen: React.FC<Props> = ({ route }) => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <ScrollView
+            ref={scrollViewRef}
             contentContainerStyle={[
               styles.scrollContent,
               { padding: theme.spacing.md },
@@ -319,6 +321,11 @@ export const BookDetailsScreen: React.FC<Props> = ({ route }) => {
               <PersonalNotePhotoSection
                 workId={workId}
                 onAddToFavourites={handleAddFavourite}
+                onNoteEditorFocus={() => {
+                  setTimeout(() => {
+                    scrollViewRef.current?.scrollToEnd({ animated: true });
+                  }, 150);
+                }}
               />
             </View>
           </ScrollView>

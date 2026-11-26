@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   launchCamera,
   launchImageLibrary,
@@ -39,12 +40,14 @@ import { PhotoSourceSheet } from './PhotoSourceSheet';
 interface PersonalNotePhotoSectionProps {
   workId: string;
   onAddToFavourites: () => void;
+  onNoteEditorFocus?: () => void;
 }
 
 export const PersonalNotePhotoSection: React.FC<
   PersonalNotePhotoSectionProps
-> = ({ workId, onAddToFavourites }) => {
+> = ({ workId, onAddToFavourites, onNoteEditorFocus }) => {
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
 
   const favourite = useAppSelector(state =>
@@ -59,15 +62,28 @@ export const PersonalNotePhotoSection: React.FC<
     useState<MediaPermissionResult | null>(null);
   const [isSavingPhoto, setIsSavingPhoto] = useState(false);
   const [photoPreviewVisible, setPhotoPreviewVisible] = useState(false);
+  const [photoLoadError, setPhotoLoadError] = useState(false);
+
+  const savedNote = favourite?.note ?? '';
+  const savedPhotoUri = favourite?.photoUri;
+  const isFavourited = Boolean(favourite);
 
   useEffect(() => {
-    setNoteDraft(favourite?.note ?? '');
-    if (!favourite) {
+    if (!isFavourited) {
+      setNoteDraft('');
       setIsEditingNote(false);
       setNoteError(null);
       setPermissionBanner(null);
+      return;
     }
-  }, [favourite]);
+    if (!isEditingNote) {
+      setNoteDraft(savedNote);
+    }
+  }, [isFavourited, isEditingNote, savedNote]);
+
+  useEffect(() => {
+    setPhotoLoadError(false);
+  }, [savedPhotoUri]);
 
   if (!favourite) {
     return (
@@ -331,6 +347,7 @@ export const PersonalNotePhotoSection: React.FC<
                   setNoteError(null);
                 }
               }}
+              onFocus={onNoteEditorFocus}
               placeholder="Write a short thought, favourite quote, or reading reminder…"
               placeholderTextColor={theme.colors.textMuted}
               multiline
@@ -476,36 +493,66 @@ export const PersonalNotePhotoSection: React.FC<
 
         {favourite.photoUri ? (
           <View>
-            <Pressable
-              onPress={() => setPhotoPreviewVisible(true)}
-              accessibilityRole="button"
-              accessibilityLabel="View full size attached photo"
-              style={[
-                styles.photoContainer,
-                {
-                  borderRadius: theme.radii.md,
-                  borderColor: theme.colors.border,
-                  backgroundColor: theme.colors.surfaceSubtle,
-                },
-              ]}
-            >
-              <Image
-                source={{ uri: favourite.photoUri }}
-                style={styles.photoPreview}
-                resizeMode="cover"
-              />
+            {photoLoadError ? (
               <View
                 style={[
-                  styles.zoomBadge,
+                  styles.photoFallback,
                   {
-                    backgroundColor: theme.colors.overlay,
-                    borderRadius: theme.radii.full,
+                    borderRadius: theme.radii.md,
+                    borderColor: theme.colors.border,
+                    backgroundColor: theme.colors.surfaceSubtle,
                   },
                 ]}
               >
-                <AppIcon name="maximize-2" size={14} color="#FFFFFF" />
+                <AppIcon
+                  name="image"
+                  size={28}
+                  color={theme.colors.textMuted}
+                  style={styles.photoFallbackIcon}
+                />
+                <Text
+                  style={[
+                    theme.typography.caption,
+                    styles.photoFallbackText,
+                    { color: theme.colors.textSecondary },
+                  ]}
+                >
+                  Saved photo file could not be loaded. Tap Replace Photo to attach a new one.
+                </Text>
               </View>
-            </Pressable>
+            ) : (
+              <Pressable
+                onPress={() => setPhotoPreviewVisible(true)}
+                accessibilityRole="button"
+                accessibilityLabel="View full size attached photo"
+                style={[
+                  styles.photoContainer,
+                  {
+                    borderRadius: theme.radii.md,
+                    borderColor: theme.colors.border,
+                    backgroundColor: theme.colors.surfaceSubtle,
+                  },
+                ]}
+              >
+                <Image
+                  source={{ uri: favourite.photoUri }}
+                  style={styles.photoPreview}
+                  resizeMode="cover"
+                  onError={() => setPhotoLoadError(true)}
+                />
+                <View
+                  style={[
+                    styles.zoomBadge,
+                    {
+                      backgroundColor: theme.colors.overlay,
+                      borderRadius: theme.radii.full,
+                    },
+                  ]}
+                >
+                  <AppIcon name="maximize-2" size={14} color="#FFFFFF" />
+                </View>
+              </Pressable>
+            )}
 
             <View style={styles.inlineButtons}>
               <AppButton
@@ -574,6 +621,7 @@ export const PersonalNotePhotoSection: React.FC<
             style={[
               styles.fullPhotoClose,
               {
+                top: Math.max(insets.top + 12, 20),
                 minWidth: theme.minTouchTarget,
                 minHeight: theme.minTouchTarget,
                 borderRadius: theme.radii.full,
@@ -667,6 +715,19 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 210,
   },
+  photoFallback: {
+    borderWidth: 1,
+    padding: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  photoFallbackIcon: {
+    marginBottom: 8,
+  },
+  photoFallbackText: {
+    textAlign: 'center',
+  },
   zoomBadge: {
     position: 'absolute',
     right: 10,
@@ -684,7 +745,6 @@ const styles = StyleSheet.create({
   },
   fullPhotoClose: {
     position: 'absolute',
-    top: 48,
     right: 20,
     zIndex: 2,
     alignItems: 'center',
