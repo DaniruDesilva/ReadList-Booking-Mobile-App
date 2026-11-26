@@ -34,6 +34,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>ReadList needs camera access so you can take photos to attach to your favourite books.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ReadList needs photo library access so you can attach saved photos to your favourite books.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string></string>
 	<key>RCTNewArchEnabled</key>
