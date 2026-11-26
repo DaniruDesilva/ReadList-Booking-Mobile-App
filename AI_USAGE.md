@@ -34,3 +34,7 @@ This document records how AI coding assistants were used during the development 
 ### 3. Eliminating ESLint Inline-Style Warnings and Native Screen Restoration Crashes
 - **What happened:** Initial components contained minor inline styles (`{ flex: 1 }`) flagged by `@react-native/eslint-config` (`react-native/no-inline-styles`), and the default Android `MainActivity.kt` lacked `react-native-screens`' required `super.onCreate(null)` override.
 - **Correction made:** Moved all layout styles into `StyleSheet.create` definitions so `npm run lint` passes with **0 errors and 0 warnings**, and updated `MainActivity.kt` to pass `null` to `super.onCreate(null)` to prevent Android fragment restoration crashes with React Navigation.
+
+### 4. Fixing Zod v4 Metro Bundling & Android 14+ Partial Photo Permissions
+- **What happened:** When testing on a physical Android 14 device (Redmi 12), Metro failed to bundle `zod` v4 (`Export namespace should be first transformed by @babel/plugin-transform-export-namespace-from`). Separately, an audit caught that Android 14's partial photo picker permission (`READ_MEDIA_VISUAL_USER_SELECTED`) was not checked alongside `READ_MEDIA_IMAGES`, and `ios/Podfile` needed `setup_permissions(['Camera', 'PhotoLibrary'])`.
+- **Correction made:** Added `@babel/plugin-transform-export-namespace-from` to `babel.config.js`, declared and handled `READ_MEDIA_VISUAL_USER_SELECTED` in `AndroidManifest.xml` and `mediaPermissions.ts`, configured `setup_permissions` in `ios/Podfile`, and added unit tests covering Android 14 partial access.
