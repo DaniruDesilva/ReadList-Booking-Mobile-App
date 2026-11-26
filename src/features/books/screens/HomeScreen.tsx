@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
+  Alert,
   FlatList,
   RefreshControl,
   StyleSheet,
@@ -60,18 +61,42 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const handleToggleFavourite = useCallback(
     (book: BookSummary) => {
       const existing = favouritesMap.get(book.workId);
-      if (existing?.photoUri) {
-        photoFileStorage.deleteBookPhoto(existing.photoUri);
+      const hasAttachments = Boolean(existing?.note || existing?.photoUri);
+
+      const performToggle = async () => {
+        if (existing?.photoUri) {
+          await photoFileStorage.deleteBookPhoto(existing.photoUri);
+        }
+        dispatch(
+          toggleFavourite({
+            workId: book.workId,
+            title: book.title,
+            primaryAuthor: book.primaryAuthor,
+            coverId: book.coverId,
+            firstPublishYear: book.firstPublishYear,
+          }),
+        );
+      };
+
+      if (existing && hasAttachments) {
+        Alert.alert(
+          'Remove from Favourites?',
+          'This book has a personal note or photo attached. Removing it will also delete those attachments.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Remove',
+              style: 'destructive',
+              onPress: () => {
+                performToggle();
+              },
+            },
+          ],
+        );
+        return;
       }
-      dispatch(
-        toggleFavourite({
-          workId: book.workId,
-          title: book.title,
-          primaryAuthor: book.primaryAuthor,
-          coverId: book.coverId,
-          firstPublishYear: book.firstPublishYear,
-        }),
-      );
+
+      performToggle();
     },
     [dispatch, favouritesMap],
   );
