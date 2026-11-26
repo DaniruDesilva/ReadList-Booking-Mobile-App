@@ -43,6 +43,18 @@ export const buildCoverUrl = (
   return `https://covers.openlibrary.org/b/id/${coverId}-${size}.jpg`;
 };
 
+const cleanDescriptionText = (raw: string): string => {
+  const withoutRefLinks = raw
+    .replace(/\r\n/g, '\n')
+    .replace(/^\s*\[\d+\]:\s*https?:\/\/\S+\s*$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  return withoutRefLinks.length > 0
+    ? withoutRefLinks
+    : 'No description available for this book.';
+};
+
 /**
  * Open Library work descriptions may arrive as a plain string,
  * an object `{ type, value }`, or be omitted entirely.
@@ -51,12 +63,10 @@ export const normalizeDescription = (
   description?: string | OpenLibraryDescriptionObjectDto | null,
 ): string => {
   if (typeof description === 'string') {
-    const cleaned = description.trim();
-    return cleaned.length > 0 ? cleaned : 'No description available for this book.';
+    return cleanDescriptionText(description);
   }
   if (description && typeof description === 'object' && typeof description.value === 'string') {
-    const cleaned = description.value.trim();
-    return cleaned.length > 0 ? cleaned : 'No description available for this book.';
+    return cleanDescriptionText(description.value);
   }
   return 'No description available for this book.';
 };

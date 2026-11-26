@@ -33,7 +33,16 @@ export const openLibraryApi = createApi({
         if (!Array.isArray(response?.works)) {
           return [];
         }
-        return response.works.map(normalizeSubjectWork);
+        const seen = new Set<string>();
+        const normalized: BookSummary[] = [];
+        for (const dto of response.works) {
+          const item = normalizeSubjectWork(dto);
+          if (!seen.has(item.workId)) {
+            seen.add(item.workId);
+            normalized.push(item);
+          }
+        }
+        return normalized;
       },
     }),
 

@@ -42,6 +42,11 @@ describe('openLibraryNormalizer utilities', () => {
     expect(normalizeDescription({ type: '/type/text', value: '   ' })).toBe(
       'No description available for this book.',
     );
+    expect(
+      normalizeDescription(
+        'First paragraph.\r\n\r\n[1]: https://openlibrary.org/works/OL45804W',
+      ),
+    ).toBe('First paragraph.');
   });
 
   it('normalizes subject works and detailed work records consistently', () => {
