@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -43,6 +44,9 @@ const extractErrorMessage = (err: unknown): string => {
 
 export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
   const { theme, isDark, toggleTheme } = useTheme();
+  const { width } = useWindowDimensions();
+  const isCompact = width < 380;
+  const pagePadding = isCompact ? theme.spacing.md : theme.spacing.lg;
   const dispatch = useAppDispatch();
   const [login, { isLoading }] = useLoginMutation();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -103,6 +107,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
 
   return (
     <SafeAreaView
+      edges={['top', 'bottom', 'left', 'right']}
       style={[styles.safeArea, { backgroundColor: theme.colors.background }]}
     >
       <KeyboardAvoidingView
@@ -112,7 +117,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
-            { padding: theme.spacing.lg },
+            { padding: pagePadding },
           ]}
           keyboardShouldPersistTaps="handled"
         >
@@ -242,7 +247,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
                   backgroundColor: theme.colors.surface,
                   borderColor: theme.colors.border,
                   borderRadius: theme.radii.lg,
-                  padding: theme.spacing.lg,
+                  padding: pagePadding,
                 },
               ]}
             >
@@ -432,16 +437,19 @@ const styles = StyleSheet.create({
   demoBox: {
     marginTop: 16,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
   },
   demoTextBlock: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: 160,
   },
   footerRow: {
     marginTop: 18,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,

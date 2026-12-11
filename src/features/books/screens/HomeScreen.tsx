@@ -125,7 +125,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <SafeAreaView
-      edges={['top']}
+      edges={['top', 'left', 'right']}
       style={[styles.safeArea, { backgroundColor: theme.colors.surface }]}
     >
       <View

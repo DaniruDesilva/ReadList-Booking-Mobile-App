@@ -1,5 +1,11 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { AppIcon } from '../../../shared/components/AppIcon';
 import { BookCoverImage } from '../../../shared/components/BookCoverImage';
 import { useTheme } from '../../../theme/ThemeContext';
@@ -25,6 +31,10 @@ export const BookCard: React.FC<BookCardProps> = ({
   isGridItem = false,
 }) => {
   const { theme } = useTheme();
+  const { width } = useWindowDimensions();
+  const isCompact = width < 360;
+  const coverWidth = isCompact ? 64 : 76;
+  const coverHeight = isCompact ? 96 : 112;
 
   const subtitleParts: string[] = [];
   if (book.firstPublishYear) {
@@ -52,7 +62,7 @@ export const BookCard: React.FC<BookCardProps> = ({
         },
       ]}
     >
-      <BookCoverImage uri={book.coverUrl} width={76} height={112} />
+      <BookCoverImage uri={book.coverUrl} width={coverWidth} height={coverHeight} />
 
       <View style={[styles.body, { marginLeft: theme.spacing.sm }]}>
         <View style={styles.headerRow}>
@@ -251,7 +261,7 @@ const styles = StyleSheet.create({
   tag: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    maxWidth: 140,
+    maxWidth: '100%',
   },
   attachmentRow: {
     flexDirection: 'row',

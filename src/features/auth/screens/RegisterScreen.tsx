@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,6 +25,8 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
 export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
   const { theme } = useTheme();
+  const { width } = useWindowDimensions();
+  const pagePadding = width < 380 ? theme.spacing.md : theme.spacing.lg;
   const [registerUser, { isLoading }] = useRegisterMutation();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -66,6 +69,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <SafeAreaView
+      edges={['top', 'bottom', 'left', 'right']}
       style={[styles.safeArea, { backgroundColor: theme.colors.background }]}
     >
       <KeyboardAvoidingView
@@ -75,7 +79,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
-            { padding: theme.spacing.lg },
+            { padding: pagePadding },
           ]}
           keyboardShouldPersistTaps="handled"
         >
@@ -160,7 +164,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
                   backgroundColor: theme.colors.surface,
                   borderColor: theme.colors.border,
                   borderRadius: theme.radii.lg,
-                  padding: theme.spacing.lg,
+                  padding: pagePadding,
                 },
               ]}
             >

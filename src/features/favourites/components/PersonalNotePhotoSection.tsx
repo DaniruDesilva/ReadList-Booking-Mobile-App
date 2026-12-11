@@ -611,7 +611,11 @@ export const PersonalNotePhotoSection: React.FC<
         <View
           style={[
             styles.fullPhotoBackdrop,
-            { backgroundColor: theme.colors.overlay },
+            {
+              backgroundColor: theme.colors.overlay,
+              paddingTop: Math.max(insets.top + 16, 20),
+              paddingBottom: Math.max(insets.bottom + 16, 20),
+            },
           ]}
         >
           <Pressable
@@ -700,10 +704,12 @@ const styles = StyleSheet.create({
   },
   inlineButtons: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
   },
   flexButton: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: 130,
   },
   photoContainer: {
     borderWidth: 1,

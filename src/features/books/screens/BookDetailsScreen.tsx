@@ -109,10 +109,14 @@ export const BookDetailsScreen: React.FC<Props> = ({ route }) => {
   };
 
   const isWide = width >= 680;
+  const isCompact = width < 360;
+  const coverWidth = isCompact ? 116 : 144;
+  const coverHeight = isCompact ? 172 : 212;
+  const pagePadding = isCompact ? theme.spacing.sm : theme.spacing.md;
 
   return (
     <SafeAreaView
-      edges={['bottom']}
+      edges={['left', 'right']}
       style={[styles.safeArea, { backgroundColor: theme.colors.background }]}
     >
       {isLoading ? (
@@ -132,7 +136,7 @@ export const BookDetailsScreen: React.FC<Props> = ({ route }) => {
             ref={scrollViewRef}
             contentContainerStyle={[
               styles.scrollContent,
-              { padding: theme.spacing.md },
+              { padding: pagePadding },
             ]}
             keyboardShouldPersistTaps="handled"
           >
@@ -145,15 +149,15 @@ export const BookDetailsScreen: React.FC<Props> = ({ route }) => {
                     backgroundColor: theme.colors.surface,
                     borderColor: theme.colors.border,
                     borderRadius: theme.radii.lg,
-                    padding: theme.spacing.md,
+                    padding: pagePadding,
                   },
                 ]}
               >
                 <View style={isWide ? styles.coverLeft : styles.coverCenter}>
                   <BookCoverImage
                     uri={book.coverUrl}
-                    width={144}
-                    height={212}
+                    width={coverWidth}
+                    height={coverHeight}
                     borderRadius={theme.radii.md}
                   />
                 </View>
