@@ -1,6 +1,7 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppSelector } from '../app/hooks';
 import { BookDetailsScreen } from '../features/books/screens/BookDetailsScreen';
 import { HomeScreen } from '../features/books/screens/HomeScreen';
@@ -85,20 +86,27 @@ const renderFavouritesTabIcon = ({
 
 export const MainTabNavigator: React.FC = () => {
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   const favouritesCount = useAppSelector(state => state.favourites.items.length);
+
+  const bottomPadding = Math.max(insets.bottom, 8);
+  const tabBarHeight = 58 + bottomPadding;
 
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
+        tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.textMuted,
         tabBarStyle: {
           backgroundColor: theme.colors.tabBarBackground,
           borderTopColor: theme.colors.border,
-          minHeight: 62,
-          paddingBottom: 8,
+          height: tabBarHeight,
+          paddingBottom: bottomPadding,
           paddingTop: 6,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
         },
         tabBarItemStyle: {
           minHeight: theme.minTouchTarget,
