@@ -15,7 +15,7 @@ ReadList is a cross-platform React Native (CLI + TypeScript) discovery app where
 - **Authentication & Secure Token Storage (DummyJSON):**
   - Login (`POST /auth/login`) and simulated Registration (`POST /users/add`, redirecting to Login) with `react-hook-form` + `zod` validation and clear inline errors.
   - Access and refresh tokens are stored **exclusively** in the OS Keychain / Android Keystore via `react-native-keychain` (never in AsyncStorage or MMKV).
-  - Automatic session restoration on launch (`GET /auth/me`), signed-in user's name displayed in the Home header, and full Keychain + Redux cleanup on Logout.
+  - Automatic session restoration on launch (`GET /auth/me`) with automatic token refresh (`POST /auth/refresh`) on expiry, signed-in user's name displayed in the Home header, and full Keychain + Redux cleanup on Logout.
 - **Typed Navigation (React Navigation v7):**
   - Separate `AuthNavigator` (`Login`, `Register`) and `MainTabNavigator` (`HomeTab`, `FavouritesTab`), each containing a typed stack to `BookDetails`.
   - `BookDetails` receives **only `{ workId: string }`** via typed route params—never the full book object—and fetches its own data independently.
@@ -47,8 +47,8 @@ ReadList is a cross-platform React Native (CLI + TypeScript) discovery app where
 ### Installation
 
 ```bash
-git clone <your-public-repo-url>
-cd ReadList
+git clone https://github.com/DaniruDesilva/ReadList-Booking-Mobile-App.git
+cd ReadList-Booking-Mobile-App
 npm install
 ```
 
@@ -80,7 +80,7 @@ Use DummyJSON's test account to sign in (also available via the **Use Demo** but
 ### Verification Commands
 
 ```bash
-npm test            # Runs all 5 Jest unit test suites (18 tests)
+npm test            # Runs all 5 Jest unit test suites (19 tests)
 npm run lint        # Runs ESLint (0 errors)
 npx tsc --noEmit    # Strict TypeScript type-checking (0 errors)
 ```
@@ -89,15 +89,13 @@ npx tsc --noEmit    # Strict TypeScript type-checking (0 errors)
 
 ## Screenshots
 
-> Add your emulator/device screenshots under `docs/screenshots/` before final submission.
-
-| Login | Home (Light / Dark) | Book Details |
+| Login | Home | Book Details |
 | :---: | :---: | :---: |
-| ![Login](docs/screenshots/login.png) | ![Home](docs/screenshots/home.png) | ![Details](docs/screenshots/details.png) |
+| ![Login](docs/screenshots/login.jpeg) | ![Home](docs/screenshots/home.jpeg) | ![Details](docs/screenshots/details.jpeg) |
 
-| Favourites | Personal Notes & Photos (Twist) | Permission Denied State |
-| :---: | :---: | :---: |
-| ![Favourites](docs/screenshots/favourites.png) | ![Notes and Photos](docs/screenshots/twist-notes-photo.png) | ![Permissions](docs/screenshots/permission-denied.png) |
+| Favourites | Personal Notes & Photos (Twist) |
+| :---: | :---: |
+| ![Favourites](docs/screenshots/favourites.jpeg) | ![Notes and Photos](docs/screenshots/twist-notes-photo.jpeg) |
 
 ---
 
@@ -135,8 +133,6 @@ ReadList uses **Redux Toolkit** paired with **RTK Query** and **`createListenerM
 
 ## Key Decisions
 
-> **Note:** Review and refine these in your own words before submission so they accurately reflect your personal understanding for the grading rubric and demo walkthrough.
-
 1. **RTK Query + Listener Middleware instead of manual thunks everywhere:**  
    Splitting server data (Open Library & DummyJSON via RTK Query) from local persisted domain state (favourites, notes, photos, dark mode via Redux slices + `createListenerMiddleware`) kept every reducer pure and trivial to unit test while avoiding manual cache invalidation and loading flags across screens.
 
@@ -153,7 +149,7 @@ ReadList uses **Redux Toolkit** paired with **RTK Query** and **`createListenerM
 
 ## Testing
 
-Jest unit tests live in `__tests__/` (5 suites, 18 tests):
+Jest unit tests live in `__tests__/` (5 suites, 19 tests):
 - `authSchemas.test.ts` — Zod Login & Register validation rules (valid inputs, trimming, length, email, password match).
 - `favouritesSlice.test.ts` — Adding/removing favourites, attaching/editing/truncating/removing personal notes & photo URIs, and hydration.
 - `openLibraryNormalizer.test.ts` — Work/author ID extraction, cover URL builder, heterogeneous description normalization, and DTO mapping.
